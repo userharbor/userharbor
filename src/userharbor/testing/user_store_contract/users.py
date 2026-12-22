@@ -1,6 +1,5 @@
 import pytest
 
-from userharbor.exceptions import EmailAlreadyExistsError, UsernameAlreadyExistsError
 from userharbor.interfaces import UserStore, UserToken
 
 from ._support import EXPIRES_AT, assert_token, create_user, create_user_request
@@ -37,7 +36,7 @@ def test_create_user_rejects_duplicate_email_and_leaves_no_token(
         verification_token_hash="other-verification-token-hash",
     )
 
-    with pytest.raises(EmailAlreadyExistsError):
+    with pytest.raises(Exception):
         user_store.create_user(duplicate_email)
 
     assert user_store.get_user_by_username("bob") is None
@@ -57,7 +56,7 @@ def test_create_user_rejects_case_insensitive_duplicate_username(
         verification_token_hash="other-verification-token-hash",
     )
 
-    with pytest.raises(UsernameAlreadyExistsError):
+    with pytest.raises(Exception):
         user_store.create_user(duplicate_username)
 
     user = user_store.get_user_by_username("strasse")

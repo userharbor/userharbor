@@ -113,16 +113,15 @@ def test_register_rejects_existing_email_with_different_case(
     assert len(email_sender.sent_verifications) == 1
 
 
-@pytest.mark.parametrize("error_type", [EmailAlreadyExistsError, UsernameAlreadyExistsError])
-def test_register_propagates_conflict_at_insert(
-    userharbor, store, email_sender, monkeypatch, error_type
+def test_register_propagates_store_conflict_at_insert(
+    userharbor, store, email_sender, monkeypatch
 ) -> None:
     def reject_insert(request):
-        raise error_type()
+        raise ValueError("Username or email already exists")
 
     monkeypatch.setattr(store, "create_user", reject_insert)
 
-    with pytest.raises(error_type):
+    with pytest.raises(ValueError, match="Username or email already exists"):
         userharbor.register(VALID_USERNAME, VALID_EMAIL, VALID_PASSWORD)
 
     assert email_sender.sent_verifications == []

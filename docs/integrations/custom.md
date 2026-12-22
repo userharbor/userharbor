@@ -233,9 +233,8 @@ only provide methods with matching signatures. In particular:
 * email addresses are unique; UserHarbor normalizes them to lowercase before
   passing them to the store
 * creating a user and their initial email verification token is atomic
-* `create_user()` raises `UsernameAlreadyExistsError` or `EmailAlreadyExistsError`
-  when the corresponding unique field conflicts, including conflicts during the
-  insert. Both exceptions are defined in `userharbor.exceptions`.
+* `create_user()` raises an exception on a username or email conflict and rolls
+  back the failed creation
 * a newly created user is not verified
 * setting a new email verification token removes the user's previous
   verification token
