@@ -4,6 +4,7 @@ from typing import Generic
 
 from .exceptions import (
     EmailAlreadyExistsError,
+    EmailAlreadyVerifiedError,
     InvalidCredentialsError,
     InvalidEmailError,
     InvalidPasswordResetTokenError,
@@ -13,6 +14,7 @@ from .exceptions import (
     InvalidUsernameError,
     InvalidVerificationTokenError,
     PermissionDeniedError,
+    UnknownEmailError,
     UnknownPermissionError,
     UnknownRoleError,
     UnverifiedUserError,
@@ -114,8 +116,10 @@ class UserHarbor(Generic[UserT]):
     def resend_verification(self, email: str) -> None:
         email = normalize_email(email)
         user = self._store.get_user_by_email(email)
-        if not user or user.verified:
-            return
+        if not user:
+            raise UnknownEmailError("Unknown email")
+        if user.verified:
+            raise EmailAlreadyVerifiedError("Email already verified")
         verification_token = generate_token()
         self._store.set_email_verification(
             UserToken(
@@ -175,7 +179,7 @@ class UserHarbor(Generic[UserT]):
         email = normalize_email(email)
         user = self._store.get_user_by_email(email)
         if not user:
-            return
+            raise UnknownEmailError("Unknown email")
         reset_token = generate_token()
         self._store.set_password_reset(
             UserToken(

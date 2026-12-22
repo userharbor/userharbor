@@ -1,7 +1,9 @@
 from datetime import timedelta
 
+import pytest
 from conftest import SECRET_KEY
 
+from userharbor.exceptions import EmailAlreadyVerifiedError, UnknownEmailError
 from userharbor.security import verify_token
 from userharbor.utils import utcnow
 
@@ -42,7 +44,7 @@ def test_resend_verification_replaces_token_hash_and_sends_email(
     assert verification.expires_at <= after_resend + timedelta(hours=24)
 
 
-def test_resend_verification_ignores_unknown_email(
+def test_resend_verification_rejects_unknown_email(
     userharbor, store, email_sender, register_user
 ) -> None:
     registered_user = register_user()
@@ -50,7 +52,8 @@ def test_resend_verification_ignores_unknown_email(
         registered_user.username
     ].email_verification_token_hash
 
-    userharbor.resend_verification("wrong@example.com")
+    with pytest.raises(UnknownEmailError, match="Unknown email"):
+        userharbor.resend_verification("wrong@example.com")
 
     assert len(email_sender.sent_verifications) == 1
     assert (
@@ -63,7 +66,8 @@ def test_resend_verification_ignores_unknown_email(
 def test_resend_verification_rejects_verified_user(
     userharbor, store, email_sender, verified_user
 ) -> None:
-    userharbor.resend_verification(verified_user.email)
+    with pytest.raises(EmailAlreadyVerifiedError, match="Email already verified"):
+        userharbor.resend_verification(verified_user.email.upper())
 
     assert len(email_sender.sent_verifications) == 1
     assert store.email_verifications == {}

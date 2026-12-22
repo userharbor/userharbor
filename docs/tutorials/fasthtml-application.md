@@ -815,7 +815,7 @@ from fasthtml.common import FT, HttpHeader, Response, fast_app
 from pages.auth import AuthPage
 from pages.reset_password import ResetPasswordPage
 from pages.verify_email import VerifyEmailPage
-from userharbor.exceptions import UserHarborError
+from userharbor.exceptions import UnknownEmailError, UserHarborError
 
 auth_app, rt = fast_app()
 
@@ -915,9 +915,9 @@ def logout(request) -> HTMLResult:
 
 ### Recover a forgotten password
 
-Append the recovery handlers. `harbor.send_password_reset()` sends a token when
-the address is known and returns neutrally for unknown addresses. The email link
-opens `ResetPasswordPage`; its form submits the token and new password.
+Append the recovery handlers. The request handler shows the same card after a
+successful send or an `UnknownEmailError`. The email link opens
+`ResetPasswordPage`, whose form submits the token and new password.
 
 `harbor.reset_password()` validates the token and password, changes the password,
 and invalidates all sessions for that user. The success card sends the user back
@@ -928,6 +928,8 @@ to login.
 def forgot_password(email: str) -> HTMLResult:
     try:
         harbor.send_password_reset(email)
+    except UnknownEmailError:
+        pass
     except UserHarborError as e:
         return Alert("Password Reset Failed", str(e), variant="error")
     return SuccessfulForgotPasswordCard()

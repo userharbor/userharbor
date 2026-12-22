@@ -1,7 +1,9 @@
 from datetime import timedelta
 
+import pytest
 from conftest import SECRET_KEY
 
+from userharbor.exceptions import UnknownEmailError
 from userharbor.security import verify_token
 from userharbor.utils import utcnow
 
@@ -37,12 +39,13 @@ def test_send_password_reset_stores_token_hash_and_sends_email(
     assert password_reset.expires_at <= after_send + timedelta(hours=1)
 
 
-def test_send_password_reset_ignores_unknown_email(
+def test_send_password_reset_rejects_unknown_email(
     userharbor, store, email_sender, register_user
 ) -> None:
     registered_user = register_user()
 
-    userharbor.send_password_reset("wrong@example.com")
+    with pytest.raises(UnknownEmailError, match="Unknown email"):
+        userharbor.send_password_reset("wrong@example.com")
 
     assert store.users[registered_user.username].password_reset_token_hash is None
     assert email_sender.sent_password_resets == []

@@ -18,6 +18,14 @@ class EmailAlreadyExistsError(UserHarborError):
     pass
 
 
+class UnknownEmailError(UserHarborError):
+    pass
+
+
+class EmailAlreadyVerifiedError(UserHarborError):
+    pass
+
+
 class WeakPasswordError(UserHarborError):
     pass
 

@@ -70,6 +70,7 @@ from userharbor.exceptions import (
     InvalidUsernameError,
     InvalidVerificationTokenError,
     PermissionDeniedError,
+    UnknownEmailError,
     UnknownPermissionError,
     UnknownRoleError,
     UnverifiedUserError,
@@ -400,21 +401,23 @@ def logout_all(token: str = Depends(get_session_token)) -> dict[str, str]:
 
 ## Password reset
 
-Password reset is split into two routes. The first route sends a reset token if
-the email belongs to a user:
+The first password reset route sends a token if the email belongs to a user.
+It handles `UnknownEmailError` with the same public response as a successful
+request.
 
 ```python
 @app.post("/auth/password-reset/request")
 def request_password_reset(request: PasswordResetRequest) -> dict[str, str]:
     try:
         harbor.send_password_reset(request.email)
+    except UnknownEmailError:
+        pass
     except UserHarborError as error:
         raise to_http_error(error) from error
-    return {"detail": "Password reset email sent"}
+    return {
+        "detail": "If an account exists for this email, you will receive reset instructions."
+    }
 ```
-
-UserHarbor returns neutrally for unknown email addresses, helping reduce email
-enumeration.
 
 The second route accepts the reset token and the new password:
 

@@ -24,6 +24,12 @@ reset emails. For example, `Jane@Example.COM` is stored as
 UserHarbor does not remove dots, `+tag` suffixes, or whitespace. Those
 transformations are provider-specific or can change the address meaning.
 
+`send_password_reset()` and `resend_verification()` raise `UnknownEmailError`
+when the normalized address belongs to no account. `resend_verification()`
+also raises `EmailAlreadyVerifiedError` when the address is already verified.
+Public forms can use the same response for these exceptions and successful
+requests to keep account and verification status private.
+
 ## Default username validation
 
 The default username validator requires a username to:
