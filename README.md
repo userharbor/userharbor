@@ -180,6 +180,10 @@ harbor.delete_account(
 )
 ```
 
+`register()` raises `UsernameAlreadyExistsError` or `EmailAlreadyExistsError`
+when a username or email address is already in use. Import these exceptions from
+`userharbor.exceptions` and handle them in your application.
+
 ## Full FastAPI example with official integrations
 
 Install all official integrations:

@@ -60,6 +60,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from userharbor import UserHarbor
 from userharbor.exceptions import (
+    EmailAlreadyExistsError,
     InvalidCredentialsError,
     InvalidEmailError,
     InvalidPasswordResetTokenError,
@@ -73,6 +74,7 @@ from userharbor.exceptions import (
     UnknownRoleError,
     UnverifiedUserError,
     UserHarborError,
+    UsernameAlreadyExistsError,
     WeakPasswordError,
 )
 from userharbor_sqlalchemy import SQLAlchemyUserStore
@@ -202,12 +204,14 @@ HTTP responses:
 
 ```python
 ERROR_CODES: dict[type[UserHarborError], str] = {
+    EmailAlreadyExistsError: "email_already_exists",
     InvalidCredentialsError: "invalid_credentials",
     InvalidEmailError: "invalid_email",
     InvalidPasswordResetTokenError: "invalid_password_reset_token",
     InvalidPermissionError: "invalid_permission",
     InvalidRoleError: "invalid_role",
     InvalidSessionTokenError: "invalid_session_token",
+    UsernameAlreadyExistsError: "username_already_exists",
     InvalidUsernameError: "invalid_username",
     InvalidVerificationTokenError: "invalid_verification_token",
     PermissionDeniedError: "permission_denied",
@@ -232,7 +236,7 @@ def status_code(error: UserHarborError) -> int:
         return status.HTTP_403_FORBIDDEN
     if isinstance(error, (UnknownPermissionError, UnknownRoleError)):
         return status.HTTP_404_NOT_FOUND
-    if isinstance(error, InvalidUsernameError) and "already exists" in str(error):
+    if isinstance(error, (EmailAlreadyExistsError, UsernameAlreadyExistsError)):
         return status.HTTP_409_CONFLICT
     return status.HTTP_400_BAD_REQUEST
 
@@ -255,8 +259,10 @@ errors distinct.
 
 ## Register users
 
-The registration endpoint parses JSON, calls `harbor.register()`, and returns a
-neutral response:
+The registration endpoint parses JSON and calls `harbor.register()`. This
+example exposes registration conflicts as HTTP 409. Applications that keep
+email availability private can catch `EmailAlreadyExistsError` and return the
+same public response as for a successful registration.
 
 ```python
 @app.post("/auth/register", status_code=status.HTTP_201_CREATED)

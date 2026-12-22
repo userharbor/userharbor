@@ -54,6 +54,18 @@ account cannot use a username with the same case-folded value.
 
 An invalid username raises `InvalidUsernameError`.
 
+## Registration conflicts
+
+`register()` raises `UsernameAlreadyExistsError` for a username already in use
+and `EmailAlreadyExistsError` for an email address already in use. Username
+conflicts use the case-folded value and email conflicts use the lowercase
+address. Both exceptions are available from `userharbor.exceptions`.
+
+Catch `UsernameAlreadyExistsError` to handle a username conflict and
+`InvalidUsernameError` to handle a username rejected by the validator. A public
+registration endpoint can catch `EmailAlreadyExistsError` and return the same
+response as for a successful registration to keep email availability private.
+
 ## Default password validation
 
 The default password validator requires a password to:

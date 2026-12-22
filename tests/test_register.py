@@ -9,8 +9,10 @@ from conftest import (
 )
 
 from userharbor.exceptions import (
+    EmailAlreadyExistsError,
     InvalidEmailError,
     InvalidUsernameError,
+    UsernameAlreadyExistsError,
     WeakPasswordError,
 )
 from userharbor.security import verify_password, verify_token
@@ -88,7 +90,7 @@ def test_register_rejects_case_insensitive_existing_username(
 ) -> None:
     registered_user = register_user()
 
-    with pytest.raises(InvalidUsernameError, match="Username already exists"):
+    with pytest.raises(UsernameAlreadyExistsError, match="Username already exists"):
         userharbor.register(
             registered_user.username.upper(),
             "other@example.com",
@@ -99,15 +101,31 @@ def test_register_rejects_case_insensitive_existing_username(
     assert len(email_sender.sent_verifications) == 1
 
 
-def test_register_ignores_existing_email_with_different_case(
+def test_register_rejects_existing_email_with_different_case(
     userharbor, store, email_sender, register_user
 ) -> None:
     registered_user = register_user()
 
-    userharbor.register("otheruser", registered_user.email.upper(), VALID_PASSWORD)
+    with pytest.raises(EmailAlreadyExistsError, match="Email already exists"):
+        userharbor.register("otheruser", registered_user.email.upper(), VALID_PASSWORD)
 
     assert list(store.users) == [registered_user.username]
     assert len(email_sender.sent_verifications) == 1
+
+
+@pytest.mark.parametrize("error_type", [EmailAlreadyExistsError, UsernameAlreadyExistsError])
+def test_register_propagates_conflict_at_insert(
+    userharbor, store, email_sender, monkeypatch, error_type
+) -> None:
+    def reject_insert(request):
+        raise error_type()
+
+    monkeypatch.setattr(store, "create_user", reject_insert)
+
+    with pytest.raises(error_type):
+        userharbor.register(VALID_USERNAME, VALID_EMAIL, VALID_PASSWORD)
+
+    assert email_sender.sent_verifications == []
 
 
 @pytest.mark.parametrize(

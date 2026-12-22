@@ -831,6 +831,10 @@ Append these handlers to `app/routes/auth.py`. Registration calls
 `harbor.register()`, which validates the account, hashes the password, stores the
 verification token hash, and sends the verification email.
 
+The registration handler below displays the message from `EmailAlreadyExistsError`
+when an email is already in use. Applications that keep email availability
+private can catch it and display the same response as for a successful registration.
+
 The email link opens a GET route with `token` in the query string. Successful
 verification activates the account so the user can log in. The page avoids
 sending the token URL as a referrer and is not cached.

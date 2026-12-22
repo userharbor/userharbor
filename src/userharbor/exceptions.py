@@ -6,7 +6,15 @@ class InvalidUsernameError(UserHarborError):
     pass
 
 
+class UsernameAlreadyExistsError(UserHarborError):
+    pass
+
+
 class InvalidEmailError(UserHarborError):
+    pass
+
+
+class EmailAlreadyExistsError(UserHarborError):
     pass
 
 

@@ -3,6 +3,7 @@ from datetime import timedelta
 from typing import Generic
 
 from .exceptions import (
+    EmailAlreadyExistsError,
     InvalidCredentialsError,
     InvalidEmailError,
     InvalidPasswordResetTokenError,
@@ -15,6 +16,7 @@ from .exceptions import (
     UnknownPermissionError,
     UnknownRoleError,
     UnverifiedUserError,
+    UsernameAlreadyExistsError,
     WeakPasswordError,
 )
 from .interfaces import CreateUserRequest, EmailSender, UserStore, UserT, UserToken
@@ -70,9 +72,9 @@ class UserHarbor(Generic[UserT]):
             raise InvalidEmailError("Invalid email")
         self._validate_password(password)
         if self._store.get_user_by_username(username):
-            raise InvalidUsernameError("Username already exists")
+            raise UsernameAlreadyExistsError("Username already exists")
         if self._store.get_user_by_email(email):
-            return
+            raise EmailAlreadyExistsError("Email already exists")
 
         verification_token = generate_token()
         self._store.create_user(

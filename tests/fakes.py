@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 
+from userharbor.exceptions import EmailAlreadyExistsError, UsernameAlreadyExistsError
 from userharbor.interfaces import (
     CreateUserRequest,
     EmailSender,
@@ -113,10 +114,10 @@ class InMemoryUserStore(UserStore[TestUser]):
         if any(
             username.casefold() == user.username.casefold()
             for username in self.users
-        ) or any(
-            stored_user.email == user.email for stored_user in self.users.values()
         ):
-            raise ValueError("Username or email already exists")
+            raise UsernameAlreadyExistsError("Username already exists")
+        if self.get_user_by_email(user.email):
+            raise EmailAlreadyExistsError("Email already exists")
         self.users[user.username] = StoredUser(
             username=user.username,
             email=user.email,
